@@ -2,7 +2,7 @@ require("es6-promise").polyfill();
 
 const gulp = require("gulp");
 const browserify = require("browserify");
-const concatCss = require("gulp-concat-css");
+const concat = require("gulp-concat");
 const cleanCSS = require("gulp-clean-css");
 const sass = require("gulp-sass")(require("sass")); // Switch to Dart Sass
 const uglify = require("gulp-uglify");
@@ -74,9 +74,9 @@ gulp.task("vendor-styles-jquery-ui", function () {
       console.error("cleanCSS error:", error);
       this.emit("end");
     })
-    .pipe(concatCss("jquery-ui.css", { rebaseUrls: false }))
+    .pipe(concat("jquery-ui.css"))
     .on("error", function (error) {
-      console.error("concatCss error:", error);
+      console.error("concat error:", error);
       this.emit("end");
     })
     .pipe(replace("images/", "jquery-ui/images/"))
@@ -102,9 +102,9 @@ gulp.task("vendor-styles-other", function () {
       console.error("postcss error:", error);
       this.emit("end");
     })
-    .pipe(concatCss("vendor.css", { rebaseUrls: false }))
+    .pipe(concat("vendor.css"))
     .on("error", function (error) {
-      console.error("concatCss vendor error:", error);
+      console.error("concat vendor error:", error);
       this.emit("end");
     })
     .pipe(cleanCSS())
