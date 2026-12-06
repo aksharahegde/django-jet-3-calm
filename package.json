@@ -38,7 +38,7 @@
     "build": "gulp build"
   },
   "resolutions": {
-    "qs": "6.15.2",
+    "qs": "6.17.1",
     "elliptic": "npm:@mapped/elliptic@^6.6.5",
     "brace-expansion": "1.1.21",
     "decode-uri-component": "^0.5.0",
