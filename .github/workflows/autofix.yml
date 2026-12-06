@@ -12,6 +12,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
       # Fix lint errors with https://github.com/charliermarsh/ruff
       - uses: install-pinned/ruff@f6e93113a117b69c0005a80c088b9f3d0265b04a
       - run: ruff check --fix-only .
