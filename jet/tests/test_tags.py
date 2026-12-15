@@ -6,6 +6,7 @@ from django.test import TestCase
 from django.test.client import RequestFactory
 from django.urls import reverse
 
+from jet.templatetags.jet_tags import _keyset_sibling
 from jet.templatetags.jet_tags import jet_next_object
 from jet.templatetags.jet_tags import jet_previous_object
 from jet.templatetags.jet_tags import jet_select2_lookups
@@ -155,6 +156,11 @@ class TagsTestCase(TestCase):
                 self.assertEqual(
                     nxt and nxt["url"].split("/")[-3], exp_next and str(exp_next)
                 )
+
+    def test_keyset_sibling_falls_back_for_nullable_ordering(self):
+        # gt/lt never match NULL rows, so a nullable sort column must use the scan
+        qs = User.objects.order_by("last_login", "pk")
+        self.assertIs(_keyset_sibling(qs, self.user, True), False)
 
     def test_jet_get_side_menu_compact_reads_runtime_setting(self):
         from django.test import override_settings

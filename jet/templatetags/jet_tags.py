@@ -205,7 +205,8 @@ def _keyset_sibling(queryset, original, next):
     """
     Neighbour of ``original`` in ``queryset`` via a LIMIT 1 keyset query instead
     of loading every pk. Returns False when the ordering isn't plain local,
-    non-null columns (expressions, relations, random), so the caller falls back.
+    non-nullable columns (expressions, relations, random, NULL-able fields whose
+    NULL rows gt/lt can't reach), so the caller falls back.
     """
     opts = queryset.model._meta
     keys = []
@@ -218,7 +219,7 @@ def _keyset_sibling(queryset, original, next):
                 field = opts.get_field(name)
             except FieldDoesNotExist:
                 return False
-            if field.is_relation or not field.concrete:
+            if field.is_relation or not field.concrete or field.null:
                 return False
             name = "pk" if field.primary_key else name
         keys.append((name, item.startswith("-")))
@@ -228,8 +229,6 @@ def _keyset_sibling(queryset, original, next):
     values = queryset.filter(pk=original.pk).values_list(*(n for n, _ in keys)).first()
     if values is None:
         return None
-    if None in values:
-        return False
 
     # (a > x) | (a == x & b > y) | ... with the direction flipped per desc / prev
     after = Q(pk__in=[])
