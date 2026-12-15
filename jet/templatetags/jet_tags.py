@@ -4,6 +4,8 @@ from urllib.parse import parse_qsl
 
 from django import template
 from django.contrib.admin.widgets import RelatedFieldWidgetWrapper
+from django.core.exceptions import FieldDoesNotExist
+from django.db.models import Q
 from django.forms import CheckboxInput
 from django.forms import ModelChoiceField
 from django.forms import ModelMultipleChoiceField
@@ -199,6 +201,48 @@ def jet_change_form_sibling_links_enabled():
     return get_setting("JET_CHANGE_FORM_SIBLING_LINKS", True)
 
 
+def _keyset_sibling(queryset, original, next):
+    """
+    Neighbour of ``original`` in ``queryset`` via a LIMIT 1 keyset query instead
+    of loading every pk. Returns False when the ordering isn't plain local,
+    non-null columns (expressions, relations, random), so the caller falls back.
+    """
+    opts = queryset.model._meta
+    keys = []
+    for item in queryset.query.order_by or opts.ordering:
+        if not isinstance(item, str) or item == "?":
+            return False
+        name = item.lstrip("-")
+        if name != "pk":
+            try:
+                field = opts.get_field(name)
+            except FieldDoesNotExist:
+                return False
+            if field.is_relation or not field.concrete:
+                return False
+            name = "pk" if field.primary_key else name
+        keys.append((name, item.startswith("-")))
+    if "pk" not in (name for name, _ in keys):
+        keys.append(("pk", False))
+
+    values = queryset.filter(pk=original.pk).values_list(*(n for n, _ in keys)).first()
+    if values is None:
+        return None
+    if None in values:
+        return False
+
+    # (a > x) | (a == x & b > y) | ... with the direction flipped per desc / prev
+    after = Q(pk__in=[])
+    for i, (name, desc) in enumerate(keys):
+        op = "gt" if desc != next else "lt"
+        after |= Q(
+            **{n: v for (n, _), v in zip(keys[:i], values[:i])},
+            **{f"{name}__{op}": values[i]},
+        )
+    order = [("-" if desc == next else "") + name for name, desc in keys]
+    return queryset.filter(after).order_by(*order).first()
+
+
 def jet_sibling_object(context, next):
     original = context.get("original")
 
@@ -221,16 +265,21 @@ def jet_sibling_object(context, next):
     if queryset is None:
         return
 
-    sibling_object = None
-    object_pks = list(queryset.values_list("pk", flat=True))
+    sibling_object = _keyset_sibling(queryset, original, next)
 
-    try:
-        index = object_pks.index(original.pk)
-        sibling_index = index + 1 if next else index - 1
-        exists = sibling_index < len(object_pks) if next else sibling_index >= 0
-        sibling_object = queryset.get(pk=object_pks[sibling_index]) if exists else None
-    except ValueError:
-        pass
+    if sibling_object is False:  # ordering keyset can't handle: scan all pks
+        sibling_object = None
+        object_pks = list(queryset.values_list("pk", flat=True))
+
+        try:
+            index = object_pks.index(original.pk)
+            sibling_index = index + 1 if next else index - 1
+            exists = sibling_index < len(object_pks) if next else sibling_index >= 0
+            sibling_object = (
+                queryset.get(pk=object_pks[sibling_index]) if exists else None
+            )
+        except ValueError:
+            pass
 
     if sibling_object is None:
         return
