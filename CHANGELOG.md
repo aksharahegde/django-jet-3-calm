@@ -4,6 +4,14 @@ All notable changes to django-jet-calm will be documented in this file.
 
 ## [Unreleased]
 
+## [5.5.6] - 2026-12-15
+
+### Performance
+- Change-form previous/next links now find the neighbouring record with a single keyset query instead of loading every primary key in the changelist (~30x faster at 200k rows). Orderings the keyset query can't express (expressions, relations, random, nullable columns) still use the full scan.
+
+### Fixed
+- `jet.VERSION` was still `5.5.4`; it now matches the package version (affects static asset `?v=` cache busting).
+
 ## [5.5.5] - 2026-12-15
 
 ### Security
