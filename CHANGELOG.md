@@ -4,6 +4,17 @@ All notable changes to django-jet-calm will be documented in this file.
 
 ## [Unreleased]
 
+## [5.5.5] - 2026-12-15
+
+### Security
+- Updated Django to 5.2.20 and DOMPurify to 3.5.0
+- Updated dependency resolutions for `qs`, `glob`, and `decode-uri-component`
+- Replaced `gulp-concat-css` to remove vulnerable `url-regex` from the build dependency tree
+
+### Changed
+- Rebuilt the frontend bundle with updated dependencies
+- Pinned Python 3.13 in the autofix workflow
+
 ## [5.5.4] - 2026-10-26
 
 ### Changed
