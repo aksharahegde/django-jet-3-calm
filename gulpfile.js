@@ -151,6 +151,8 @@ gulp.task("vendor-translations-timepicker", function () {
 gulp.task("vendor-translations-select2", function () {
   return gulp
     .src(["./node_modules/select2/dist/js/i18n/*.js"], { allowEmpty: true })
+    // select2 4.1.0 ships a typo in its Portuguese translation
+    .pipe(replace('"Remover iten"', '"Remover item"'))
     .pipe(gulp.dest("./jet/static/jet/js/i18n/select2/"))
     .on("error", function (error) {
       console.error("select2 translation error:", error);
