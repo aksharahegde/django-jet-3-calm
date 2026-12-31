@@ -4,6 +4,14 @@ All notable changes to django-jet-calm will be documented in this file.
 
 ## [Unreleased]
 
+## [5.5.7] - 2026-12-31
+
+### Changed
+- Updated build dependency resolutions: `glob` to ^15.0.14 and `minimatch` to 11.0.31
+
+### Fixed
+- Rebuilding the frontend no longer reverts the Portuguese Select2 "Remover item" correction
+
 ## [5.5.6] - 2026-12-15
 
 ### Performance
